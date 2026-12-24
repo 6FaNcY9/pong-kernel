@@ -43,45 +43,6 @@ runs:
         # newer sublevels already carry this change in-tree.
         patch -p1 -N < ${{ github.action_path }}/patches/0001-ANDROID-GKI-rework-the-ANDROID_KABI_USE-macro-to-not.patch
 
-    # - name: Apply xdp_buff BTF-emit fix (android12-5.10)
-    #   shell: bash
-    #   working-directory: ${{ github.workspace }}/kernel/common
-    #   if: inputs.version == 'android12-5.10'
-    #   run: |
-    #     set -euo pipefail
-    #     # bpf_types.h references struct xdp_buff via
-    #     # BTF_ID_LIST_SINGLE(bpf_xdp_output_btf_ids) in net/core/filter.c, but
-    #     # the oldest sublevels (5.10.43) never emit xdp_buff into vmlinux BTF,
-    #     # so resolve_btfids aborts with "unresolved symbol xdp_buff". Force BTF
-    #     # emission with BTF_TYPE_EMIT in net/core/xdp.c, which includes
-    #     # <net/xdp.h> (the struct must be COMPLETE at the emit point, so it
-    #     # cannot live in filter.c where xdp_buff is only forward-declared).
-    #     # The patch also adds #include <linux/btf.h> so BTF_TYPE_EMIT is
-    #     # declared in xdp.c (filter.c already pulls it in).
-    #     # Idempotent/harmless on newer sublevels.
-    #     patch -p1 -N < ${{ github.action_path }}/patches/0003-btf-emit-xdp-buff.patch
-
-    # - name: Apply resolve_btfids ELF_T_WORD endian fix (android12-5.10)
-    #   shell: bash
-    #   working-directory: ${{ github.workspace }}/kernel/common
-    #   if: inputs.version == 'android12-5.10'
-    #   run: |
-    #     set -euo pipefail
-    #     # Backport of upstream 61e8aeda9398 ("bpf: Fix libelf endian handling
-    #     # in resolv_btfids"). The .BTF_ids section content defaults to
-    #     # ELF_T_BYTE, so libelf does no per-word translation when
-    #     # resolve_btfids patches the section back with elf_update(); without
-    #     # ELF_T_WORD the BTF_ID entries (e.g. xdp_buff) are handled as raw
-    #     # bytes and resolution fails with "FAILED unresolved symbol xdp_buff".
-    #     # Sublevels >= 66 (2021-11+) already carry this fix in-tree, so only
-    #     # patch when it is missing (sublevel-43 trees: 2021-10 and lower) to
-    #     # stay idempotent under `set -e`.
-    #     if ! grep -q 'd_type = ELF_T_WORD' tools/bpf/resolve_btfids/main.c; then
-    #       patch -p1 -N < ${{ github.action_path }}/patches/0004-resolve_btfids-elf-word.patch
-    #     else
-    #       echo "resolve_btfids already has the ELF_T_WORD fix; skipping"
-    #     fi
-
     - name: Expose host dd for hermetic BTF generation (android12-5.10)
       shell: bash
       working-directory: ${{ github.workspace }}/kernel/common
@@ -184,30 +145,25 @@ runs:
         fi
 
     - name: Enable BTF Config
-      uses: ./.github/actions/set-kernel-config
-      with:
-        config_list: |
-          CONFIG_DEBUG_INFO_BTF=y
-
-    - name: Enable eBPF Kernel Configs
-      uses: ./.github/actions/set-kernel-config
-      with:
-        config_list: |
-          # eBPF support (Issue #176) - tiny safe programs that run in the kernel
-          # to trace/control events. Requires BTF above for CO-RE to work.
-          CONFIG_BPF_EVENTS=y
-          CONFIG_KPROBE_EVENTS=y
-          CONFIG_UPROBES=y
-          CONFIG_UPROBE_EVENTS=y
-
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+          "${{ github.workspace }}/.github/actions/btf/btf.fragment" \
+          --dest wild_defconfig.fragment --label btf
     - name: Enable FUSE-BPF Kernel Config
-      uses: ./.github/actions/set-kernel-config
-      with:
-        config_list: |
-          # FUSE-BPF support (Issue #211) - FUSE filesystems backed by eBPF
-          # programs. Sits on eBPF (Issue #176) above. Explicitly set the
-          # kconfig dependencies (FUSE_FS, BPF via BPF_SYSCALL) so kconfig can't
-          # silently drop FUSE_BPF on any branch whose gki_defconfig differs.
-          CONFIG_FUSE_FS=y
-          CONFIG_BPF_SYSCALL=y
-          CONFIG_FUSE_BPF=y
+      # CONFIG_FUSE_BPF arrived after 5.10 - android12-5.10's fs/fuse/Kconfig has no
+      # such symbol, so requesting it fails the fragment check with
+      #   CONFIG_FUSE_BPF: actual '', expected 'CONFIG_FUSE_BPF=y'
+      # Only ask for it where the tree declares it.
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        set -euo pipefail
+        if ! grep -qs '^config FUSE_BPF' fs/fuse/Kconfig; then
+          echo "::warning title=fuse-bpf::CONFIG_FUSE_BPF is not declared in this tree - skipped"
+          exit 0
+        fi
+        printf 'CONFIG_FUSE_BPF=y\n' \
+          | python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" - \
+              --dest wild_defconfig.fragment --label fuse-bpf

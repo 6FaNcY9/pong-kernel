@@ -53,18 +53,19 @@ class CheckPins(unittest.TestCase):
 
     def test_pong_workflow_pins(self):
         text = (REPO / ".github/workflows/pong.yml").read_text()
-        for pin in ("d5e9e025b8b49155f8014684d64c91742b465f65", "eb95da080c76724c4962d0c62e9af3be37d9d439",
-                    "e7f7c67681e19ed1e1ee9c902c030e44647035d4", "c78291aeb0dca025f21e6b197e0aa4fde42e065d",
-                    "4344dc5fc4ab981f1cf2df54c93bf32a6ebbdc85", "e1e9dce98430c5c6f231f7094a8c7f4ecaf50948",
-                    "028ff7fd509e2104596da7cc1ef8e6ce2a0c9082"):
+        for pin in ("3048ad8f707e6b72bb9f49da910a1a8e703f085a", "6f9968f20f0afa11a21f40ed159262c3b3881c73",
+                    "3c8e224d3ff47da40d223bd6c9cd2957a97ed208", "b261b9ed5404280df2fe545f0d7dc07d5852290e",
+                    "0595f961392fe755ef0da6dacc592064d41cc3a7", "e1e9dce98430c5c6f231f7094a8c7f4ecaf50948",
+                    "48d9fdea643bcb41d204541400e9d8656b97a54f"):
             self.assertIn(pin, text)
-        for line in ("config_file: .github/config/android12-5.10.json", "os_patch_level: 2026-10",
-                     "root_flavor: bakasu", "brand_name: Wild", "page_size: 4k"):
+        for line in ("config_file: .github/config/android12-5.10.json", "os_patch_level: lts",
+                     "root_flavor: bakasu", "brand_name: Wild", "page_size: 4k",
+                     "keep_kmi: false", "allow_version_mismatch: false"):
             self.assertIn(line, text)
         import json
         rows = [r for r in json.loads((REPO / ".github/config/android12-5.10.json").read_text())["include"]
-                if r.get("date") == "2026-10"]
-        self.assertEqual(rows, [{"sublevel": "269", "date": "2026-10"}])   # exactly one target: 5.10.269
+                if r.get("date") == "lts"]
+        self.assertEqual(rows, [{"sublevel": "X", "date": "lts"}])   # exactly one target: android12-5.10-lts
         on = text.split("\non:", 1)[1].split("\njobs:", 1)[0]
         self.assertIn("workflow_dispatch", on)
         for trigger in ("push", "schedule", "pull_request", "workflow_run"):
@@ -98,13 +99,27 @@ class CheckPins(unittest.TestCase):
             self.assertNotIn(": write", head, wf)
 
     def test_kernel_source_is_pinned(self):
-        # the android12-5.10-2026-10 branch moved after r22 (Nov 9/10 commits); build from the r22-era commit
-        self.assertIn("common_commit: 69ab3fcf48c521f021298acd2647c5f3923a9c4f",
+        # the android12-5.10-lts branch keeps moving; build exactly 5.10.276 at this commit
+        self.assertIn("common_commit: 5d61024e7d2e8ef69dfa5406dd20dc91c28b7f95",
                       (REPO / ".github/workflows/pong.yml").read_text())
         dl = (REPO / ".github/actions/download-kernel/action.yml").read_text()
         self.assertIn('[ "$(git -C common rev-parse HEAD)" = "${{ inputs.common_commit }}" ]', dl)
         self.assertIn("common_commit: ${{ inputs.common_commit }}", (REPO / ".github/workflows/build.yml").read_text())
         self.assertIn("common_commit: ${{ inputs.common_commit }}", (REPO / ".github/workflows/prepare.yml").read_text())
+
+    def test_abi_gate_and_config_checks_stay_on(self):
+        build = (REPO / ".github/workflows/build.yml").read_text()
+        for action in ("abi-gate", "verify-fragment"):
+            step = build.split(f"uses: ./.github/actions/{action}\n")
+            self.assertEqual(len(step), 2, action)
+            header = step[0].rsplit("- name:", 1)[1]
+            self.assertNotIn("if:", header, action)
+            self.assertNotIn("continue-on-error", header, action)
+        self.assertNotIn("continue-on-error", build)
+        susfs = (REPO / ".github/actions/susfs-config/enable-susfs-kernel-configs.fragment").read_text()
+        self.assertIn("CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y\n", susfs)
+        self.assertIn("CONFIG_USB_CONFIGFS_F_HID=y\n", (REPO / ".github/fragments/hid-gadget.fragment").read_text())
+        self.assertIn("+HID", (REPO / ".github/workflows/pong.yml").read_text())
 
 
 if __name__ == "__main__":

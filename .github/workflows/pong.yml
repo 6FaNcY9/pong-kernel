@@ -1,7 +1,7 @@
 name: Build pong kernel
-# Builds exactly the kernel running on pong (Nothing Phone 2): WildKernels r22, 5.10.269-android12-2026-10,
-# BakaSU + susfs, AnyKernel3 zip. Every source is pinned; values copied from upstream main.yml at 8d8e033
-# (job build-android12-5-10, resolve-sources pins, r22 release notes). Manual runs only.
+# The newest kernel for pong (Nothing Phone 2): kernel/common android12-5.10-lts (5.10.276) with the WildKernels
+# build path at 21ebc27, BakaSU + susfs, AnyKernel3 zip. Every source is pinned; values copied from upstream
+# main.yml at 21ebc27 (job build-android12-5-10, resolve-sources). Manual runs only.
 
 on:
   workflow_dispatch:
@@ -14,24 +14,20 @@ jobs:
   build:
     uses: ./.github/workflows/prepare.yml
     with:
-      runner: ubuntu-24.04                                    # main.yml kernel_runner default
       config_file: .github/config/android12-5.10.json         # main.yml build-android12-5-10
-      os_patch_level: 2026-10                                 # one row: sublevel 269
-      feature_set: SUSFS+NoMount+BBG+NET+DS+NTSync+Ptrace+Unicode+BPF   # r22 notes; Perf is opt-in, off
+      os_patch_level: lts                                     # one row: android12-5.10-lts
+      feature_set: SUSFS+NoMount+BBG+NET+DS+NTSync+Ptrace+Unicode+Misc+BPF+HID   # r22 set; Misc was always on in r22; HID = USB HID gadget; Perf is opt-in, off
       root_flavor: bakasu                                     # main.yml mk_entry bakasu BakaSU
       variant: BakaSU
-      produce_stock_configs: true
-      root_commit: d5e9e025b8b49155f8014684d64c91742b465f65   # BakaSU main tip 2026-10-24 (r22 notes)
-      ksu_branch: 10efe6648aa52e0497bbd686f940832ad05848cf    # KernelSU pin (r22 notes); main.yml passes kernelsu_commit
-      susfs_commit: eb95da080c76724c4962d0c62e9af3be37d9d439  # gki-android12-5.10 (r22 notes, BakaSU column)
-      nomount_commit: e7f7c67681e19ed1e1ee9c902c030e44647035d4
-      kernel_patches_commit: c78291aeb0dca025f21e6b197e0aa4fde42e065d   # main tip at tag time (2026-10-28)
-      anykernel3_commit: e1e9dce98430c5c6f231f7094a8c7f4ecaf50948       # gki-2.0 tip at tag time (2026-07-12)
-      common_commit: 69ab3fcf48c521f021298acd2647c5f3923a9c4f       # kernel/common android12-5.10-2026-10 head at r22 time (2026-10-26); the branch moved on 2026-11-09
-      bbg_commit: 028ff7fd509e2104596da7cc1ef8e6ce2a0c9082        # Baseband-guard main at tag time (2026-10-26); upstream followed main
-      droidspaces_commit: 4344dc5fc4ab981f1cf2df54c93bf32a6ebbdc85
+      root_commit: 3048ad8f707e6b72bb9f49da910a1a8e703f085a   # PIN_BAKASU in main.yml (2026-12-19), uapi 7
+      susfs_commit: 6f9968f20f0afa11a21f40ed159262c3b3881c73  # PIN_SUSFS_BAKASU gki-android12-5.10 (2026-12-18), v2.4.0
+      nomount_commit: 3c8e224d3ff47da40d223bd6c9cd2957a97ed208          # dev head 2026-12-23; upstream follows dev
+      kernel_patches_commit: b261b9ed5404280df2fe545f0d7dc07d5852290e   # main head 2026-12-23
+      anykernel3_commit: e1e9dce98430c5c6f231f7094a8c7f4ecaf50948       # gki-2.0 head (2026-07-12)
+      common_commit: 5d61024e7d2e8ef69dfa5406dd20dc91c28b7f95       # kernel/common android12-5.10-lts head 2026-12-24, 5.10.276
+      bbg_commit: 48d9fdea643bcb41d204541400e9d8656b97a54f        # Baseband-guard main head (2026-11-23); upstream follows main
+      droidspaces_commit: 0595f961392fe755ef0da6dacc592064d41cc3a7      # main head (2026-12-16)
       brand_name: Wild
       keep_kmi: false                                         # main.yml default
-      allow_version_mismatch: false
-      use_cache: false                                        # 8d8e033: "build without the bazel cache by default"
+      allow_version_mismatch: false                           # never force module versions
       page_size: 4k
