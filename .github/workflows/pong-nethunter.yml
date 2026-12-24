@@ -1,10 +1,10 @@
 name: Build pong NetHunter kernel
-# Builds plain r22 + the rtl8812au OOT injection module + the hci_vhci Bluetooth module (bluebinder)
+# Builds r22 with only BakaSU and susfs bumped (same pins as pong.yml) + the rtl8812au OOT injection module + the hci_vhci Bluetooth module (bluebinder)
 # (the abandoned NetHunter kernel-config path
-# is NOT used). The kernel itself stays byte-identical to r22 (no config deltas), and the rtl88xxau
+# is NOT used). The modules add no config deltas to the kernel, and the rtl88xxau
 # injection driver is built out-of-tree against it as a loadable module whose modversion CRCs match
 # r22's frozen KMI. On-demand kernel: proven via `fastboot boot`, never flashed as the daily.
-# pong.yml stays the untouched r22 reproduction. Manual runs only.
+# pong.yml builds the same kernel without the modules. Manual runs only.
 
 on:
   workflow_dispatch:
@@ -20,13 +20,13 @@ jobs:
       runner: ubuntu-24.04                                    # main.yml kernel_runner default
       config_file: .github/config/android12-5.10.json         # main.yml build-android12-5-10
       os_patch_level: 2026-10                                 # one row: sublevel 269
-      feature_set: SUSFS+NoMount+BBG+NET+DS+NTSync+Ptrace+Unicode+BPF+RtlDriver+BtVhci   # plain r22 + OOT modules
+      feature_set: SUSFS+NoMount+BBG+NET+DS+NTSync+Ptrace+Unicode+BPF+RtlDriver+BtVhci   # r22 features + OOT modules
       root_flavor: bakasu                                     # main.yml mk_entry bakasu BakaSU
       variant: BakaSU                                         # kept identical to r22 (same version string)
       produce_stock_configs: true
-      root_commit: d5e9e025b8b49155f8014684d64c91742b465f65   # BakaSU main tip 2026-10-24 (r22 notes)
+      root_commit: 3048ad8f707e6b72bb9f49da910a1a8e703f085a   # BakaSU main 2026-12-19 (v1.0.0+2, uapi 7); r22 had d5e9e025
       ksu_branch: 10efe6648aa52e0497bbd686f940832ad05848cf    # KernelSU pin (r22 notes); main.yml passes kernelsu_commit
-      susfs_commit: eb95da080c76724c4962d0c62e9af3be37d9d439  # gki-android12-5.10 (r22 notes, BakaSU column)
+      susfs_commit: 6f9968f20f0afa11a21f40ed159262c3b3881c73  # gki-android12-5.10 2026-12-18 (v2.4.0); r22 had eb95da08
       nomount_commit: e7f7c67681e19ed1e1ee9c902c030e44647035d4
       kernel_patches_commit: c78291aeb0dca025f21e6b197e0aa4fde42e065d   # main tip at tag time (2026-10-28)
       anykernel3_commit: e1e9dce98430c5c6f231f7094a8c7f4ecaf50948       # gki-2.0 tip at tag time (2026-07-12)

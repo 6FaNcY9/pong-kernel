@@ -1,6 +1,6 @@
 name: Build pong kernel
-# Builds exactly the kernel running on pong (Nothing Phone 2): WildKernels r22, 5.10.269-android12-2026-10,
-# BakaSU + susfs, AnyKernel3 zip. Every source is pinned; values copied from upstream main.yml at 8d8e033
+# Builds the kernel for pong (Nothing Phone 2): WildKernels r22, 5.10.269-android12-2026-10, with only BakaSU and
+# susfs newer than r22, AnyKernel3 zip. Every source is pinned; the other values copied from upstream main.yml at 8d8e033
 # (job build-android12-5-10, resolve-sources pins, r22 release notes). Manual runs only.
 
 on:
@@ -21,9 +21,9 @@ jobs:
       root_flavor: bakasu                                     # main.yml mk_entry bakasu BakaSU
       variant: BakaSU
       produce_stock_configs: true
-      root_commit: d5e9e025b8b49155f8014684d64c91742b465f65   # BakaSU main tip 2026-10-24 (r22 notes)
+      root_commit: 3048ad8f707e6b72bb9f49da910a1a8e703f085a   # BakaSU main 2026-12-19 (v1.0.0+2, uapi 7); r22 had d5e9e025
       ksu_branch: 10efe6648aa52e0497bbd686f940832ad05848cf    # KernelSU pin (r22 notes); main.yml passes kernelsu_commit
-      susfs_commit: eb95da080c76724c4962d0c62e9af3be37d9d439  # gki-android12-5.10 (r22 notes, BakaSU column)
+      susfs_commit: 6f9968f20f0afa11a21f40ed159262c3b3881c73  # gki-android12-5.10 2026-12-18 (v2.4.0); r22 had eb95da08
       nomount_commit: e7f7c67681e19ed1e1ee9c902c030e44647035d4
       kernel_patches_commit: c78291aeb0dca025f21e6b197e0aa4fde42e065d   # main tip at tag time (2026-10-28)
       anykernel3_commit: e1e9dce98430c5c6f231f7094a8c7f4ecaf50948       # gki-2.0 tip at tag time (2026-07-12)

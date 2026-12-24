@@ -2,6 +2,7 @@
 
 My own build of the kernel for my Nothing Phone (2) ("pong"). Phase 1 rebuilds, from fully pinned sources, exactly
 the kernel the phone runs today: WildKernels r22, `5.10.269-android12-2026-10`, BakaSU + susfs, as an AnyKernel3 zip.
+Since then only BakaSU and susfs moved (see the pin table), so a new build no longer matches r22 byte for byte.
 Later phases tune it, in this order of priority: **battery, security, root hiding**. Nothing that weakens hiding or
 security goes in for a battery gain.
 
@@ -18,9 +19,9 @@ The zip appears as the run's artifact `…-AnyKernel3`.
 | Part | Commit |
 |---|---|
 | Upstream build path (r22) | `8d8e03391f26677b033d3c27face86a738a6a319` |
-| BakaSU | `d5e9e025b8b49155f8014684d64c91742b465f65` |
+| BakaSU v1.0.0+2 (r22: `d5e9e025`) | `3048ad8f707e6b72bb9f49da910a1a8e703f085a` |
 | KernelSU (ksu_branch) | `10efe6648aa52e0497bbd686f940832ad05848cf` |
-| susfs gki-android12-5.10 | `eb95da080c76724c4962d0c62e9af3be37d9d439` |
+| susfs gki-android12-5.10 v2.4.0 (r22: `eb95da08`) | `6f9968f20f0afa11a21f40ed159262c3b3881c73` |
 | NoMount | `e7f7c67681e19ed1e1ee9c902c030e44647035d4` |
 | kernel_patches | `c78291aeb0dca025f21e6b197e0aa4fde42e065d` |
 | DroidSpaces | `4344dc5fc4ab981f1cf2df54c93bf32a6ebbdc85` |

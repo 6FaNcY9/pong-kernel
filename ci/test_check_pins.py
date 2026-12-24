@@ -53,7 +53,7 @@ class CheckPins(unittest.TestCase):
 
     def test_pong_workflow_pins(self):
         text = (REPO / ".github/workflows/pong.yml").read_text()
-        for pin in ("d5e9e025b8b49155f8014684d64c91742b465f65", "eb95da080c76724c4962d0c62e9af3be37d9d439",
+        for pin in ("3048ad8f707e6b72bb9f49da910a1a8e703f085a", "6f9968f20f0afa11a21f40ed159262c3b3881c73",
                     "e7f7c67681e19ed1e1ee9c902c030e44647035d4", "c78291aeb0dca025f21e6b197e0aa4fde42e065d",
                     "4344dc5fc4ab981f1cf2df54c93bf32a6ebbdc85", "e1e9dce98430c5c6f231f7094a8c7f4ecaf50948",
                     "028ff7fd509e2104596da7cc1ef8e6ce2a0c9082"):
